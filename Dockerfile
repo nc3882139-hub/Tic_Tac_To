@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Cache dependency metadata separately from source changes.
-COPY pyproject.toml uv.lock .python-version ./
+COPY pyproject.toml uv.lock .python-version README.md ./
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-install-project
 
 COPY src ./src
@@ -27,6 +27,7 @@ RUN ln -sf /usr/share/novnc/vnc_auto.html /usr/share/novnc/index.html
 EXPOSE 10000
 
 COPY entrypoint.sh /usr/local/bin/nexus-entrypoint
-RUN chmod +x /usr/local/bin/nexus-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/nexus-entrypoint \
+    && chmod +x /usr/local/bin/nexus-entrypoint
 
 ENTRYPOINT ["/usr/local/bin/nexus-entrypoint"]
