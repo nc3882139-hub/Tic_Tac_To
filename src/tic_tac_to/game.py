@@ -1,4 +1,7 @@
 import tkinter as tk
+import time
+import random
+import math
 from tkinter import messagebox
 
 from .ai import choose_ai_status_message, choose_medium_move
@@ -13,26 +16,29 @@ except ImportError:
 
 
 class TicTacTo:
-    MIDNIGHT = "#070711"
-    PANEL = "#11111F"
-    PANEL_LIGHT = "#19192B"
-    PANEL_BORDER = "#282840"
-    CYAN = "#22D3EE"
-    VIOLET = "#A855F7"
-    QUANTUM_BACKGROUND = "#080B16"
-    TILE_BLUE = "#0D172C"
-    TILE_CORE = "#111F38"
-    CIRCUIT = "#263B68"
-    TEXT = "#F8FAFC"
-    MUTED = "#94A3B8"
+    MIDNIGHT = "#000000"
+    PANEL = "#0A0A0A"
+    PANEL_LIGHT = "#1F1F1F"
+    PANEL_BORDER = "#252525"
+    CYAN = "#52A8FF"
+    VIOLET = "#52A8FF"
+    QUANTUM_BACKGROUND = "#000000"
+    TILE_BLUE = "#0A0A0A"
+    TILE_CORE = "#0A0A0A"
+    CIRCUIT = "#333333"
+    TEXT = "#FFFFFF"
+    MUTED = "#999999"
     WHITE = "#FFFFFF"
+    SUCCESS = "#62C073"
+    FONT_HEAD = ("Inter Display", 28, "normal")
+    FONT_MONO = ("Geist Mono", 10, "normal")
 
     def __init__(self, root):
         self.root = root
         self.root.title("TIC TAC TOE: NEXUS")
-        self.root.geometry("620x760")
-        self.root.minsize(520, 680)
-        self.root.configure(bg="#0B0C16")
+        self.root.geometry("1180x780")
+        self.root.minsize(900, 680)
+        self.root.configure(bg=self.MIDNIGHT)
 
         self.current_players = "X"
         self.game_over = False
@@ -79,6 +85,14 @@ class TicTacTo:
         self.winning_player = None
         self.winning_line_items = []
         self.draw_effect_items = []
+        self.event_stream = []
+        self.event_stream_widget = None
+        self.event_sequence = 0
+        self.match_started_at = None
+        self.ascii_tree_items = []
+        self.ascii_particles = []
+        self.ascii_shimmer_job = None
+        self.ascii_particle_job = None
 
         self.configure_root_grid()
         self.create_header()
@@ -90,6 +104,9 @@ class TicTacTo:
         self.create_actions()
         self.create_match_panel()
         self.create_mode_selection()
+        self.create_landing_screen()
+        self.create_event_stream()
+        self.root.tk.call("raise", self.landing_screen._w)
 
     def _empty_mode_scores(self):
         return {"X": 0, "O": 0, "Draw": 0, "Total": 0}
@@ -135,40 +152,68 @@ class TicTacTo:
 
         self.main_frame = tk.Frame(
             self.root,
-            bg="#0B0C16",
-            padx=28,
-            pady=24,
+            bg=self.MIDNIGHT,
+            padx=36,
+            pady=28,
         )
         self.main_frame.grid(row=0, column=0, sticky="nsew")
         self.main_frame.grid_columnconfigure(0, weight=1)
 
     def create_header(self):
-        title = tk.Label(
-            self.main_frame,
-            text="TIC TAC TOE",
-            font=("Segoe UI", 28, "bold"),
+        header = tk.Frame(self.main_frame, bg=self.MIDNIGHT)
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 18))
+        header.grid_columnconfigure(1, weight=1)
+
+        logo = tk.Label(
+            header,
+            text="NEXUS",
+            font=("Inter Display", 16, "normal"),
             bg=self.MIDNIGHT,
             fg=self.WHITE,
         )
-        title.grid(row=0, column=0, pady=(0, 0), sticky="ew")
+        logo.grid(row=0, column=0, sticky="w")
 
-        nexus = tk.Label(
-            self.main_frame,
-            text="NEXUS",
-            font=("Segoe UI", 12, "bold"),
-            bg=self.MIDNIGHT,
-            fg=self.CYAN,
-        )
-        nexus.grid(row=1, column=0, pady=(0, 6), sticky="ew")
+        nav = tk.Frame(header, bg=self.MIDNIGHT)
+        nav.grid(row=0, column=1)
+        for label in ("PLAY", "STATISTICS", "HOW TO PLAY", "SETTINGS"):
+            command = (
+                self.open_career_stats
+                if label == "STATISTICS"
+                else self.show_mode_selection
+            )
+            nav_label = tk.Button(
+                nav,
+                text=label,
+                font=self.FONT_MONO,
+                bg=self.MIDNIGHT,
+                fg=self.MUTED,
+                activebackground=self.PANEL,
+                activeforeground=self.WHITE,
+                relief="flat",
+                bd=0,
+                cursor="hand2",
+                command=command,
+                padx=12,
+                pady=7,
+            )
+            nav_label.pack(side="left")
 
-        subtitle = tk.Label(
-            self.main_frame,
-            text="THINK. PLAY. DOMINATE.",
-            font=("Segoe UI", 10, "bold"),
-            bg=self.MIDNIGHT,
-            fg=self.MUTED,
+        initialize = tk.Button(
+            header,
+            text="INITIALIZE →",
+            font=self.FONT_MONO,
+            bg=self.WHITE,
+            fg="#121212",
+            activebackground="#E5E5E5",
+            activeforeground="#121212",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            command=self.show_mode_selection,
+            padx=18,
+            pady=9,
         )
-        subtitle.grid(row=2, column=0, pady=(0, 22), sticky="ew")
+        initialize.grid(row=0, column=2, sticky="e")
 
     def create_player_panel(self):
         panel = tk.Frame(
@@ -187,7 +232,7 @@ class TicTacTo:
         self.player_x_label = tk.Label(
             panel,
             text="PLAYER X",
-            font=("Segoe UI", 11, "bold"),
+            font=("Geist Mono", 10, "normal"),
             bg=self.PANEL,
             fg=self.CYAN,
             anchor="w",
@@ -200,7 +245,7 @@ class TicTacTo:
         self.player_o_label = tk.Label(
             panel,
             text="PLAYER O",
-            font=("Segoe UI", 11, "bold"),
+            font=("Geist Mono", 10, "normal"),
             bg=self.PANEL,
             fg=self.VIOLET,
             anchor="e",
@@ -213,7 +258,7 @@ class TicTacTo:
         self.active_player_label = tk.Label(
             panel,
             text="ACTIVE: PLAYER X",
-            font=("Segoe UI", 9, "bold"),
+            font=("Geist Mono", 9, "normal"),
             bg=self.PANEL,
             fg=self.MUTED,
         )
@@ -232,7 +277,7 @@ class TicTacTo:
         self.status_label = tk.Label(
             self.main_frame,
             text="PLAYER X'S TURN",
-            font=("Segoe UI", 13, "bold"),
+            font=("Geist Mono", 11, "normal"),
             bg=self.MIDNIGHT,
             fg=self.CYAN,
             pady=4,
@@ -1130,19 +1175,456 @@ class TicTacTo:
         self.add_hover_effect(self.sound_button, self.MIDNIGHT, self.PANEL)
         self.add_hover_effect(self.career_button, self.MIDNIGHT, self.PANEL)
 
+    def create_event_stream(self):
+        panel = tk.Frame(
+            self.main_frame,
+            bg=self.PANEL,
+            highlightthickness=1,
+            highlightbackground="#252525",
+            highlightcolor="#252525",
+            padx=12,
+            pady=10,
+        )
+        panel.grid(row=8, column=0, sticky="ew", pady=(12, 0))
+        tk.Label(
+            panel,
+            text="MATCH EVENT STREAM",
+            font=self.FONT_MONO,
+            bg=self.PANEL,
+            fg=self.MUTED,
+            anchor="w",
+        ).pack(fill="x")
+        self.event_stream_widget = tk.Frame(panel, bg=self.PANEL)
+        self.event_stream_widget.pack(fill="x", pady=(8, 0))
+
+    def log_event(self, description, status="PASS"):
+        self.event_sequence += 1
+        elapsed = 0
+        if self.match_started_at is not None:
+            elapsed = max(
+                0,
+                int((time.monotonic() - self.match_started_at) * 1000),
+            )
+        event = (self.event_sequence, description, elapsed, status)
+        self.event_stream.append(event)
+        self.event_stream = self.event_stream[-6:]
+        self.render_event_stream()
+
+    def render_event_stream(self):
+        if self.event_stream_widget is None:
+            return
+        for child in self.event_stream_widget.winfo_children():
+            child.destroy()
+        for event_id, description, elapsed, status in reversed(self.event_stream):
+            row = tk.Frame(self.event_stream_widget, bg=self.PANEL)
+            row.pack(fill="x", pady=1)
+            tk.Label(
+                row,
+                text=f"{event_id:03d}",
+                font=self.FONT_MONO,
+                bg=self.PANEL,
+                fg=self.CYAN,
+                width=5,
+                anchor="w",
+            ).pack(side="left")
+            tk.Label(
+                row,
+                text=description,
+                font=self.FONT_MONO,
+                bg=self.PANEL,
+                fg=self.WHITE,
+                anchor="w",
+            ).pack(side="left", fill="x", expand=True)
+            tk.Label(
+                row,
+                text=f"+{elapsed}ms",
+                font=self.FONT_MONO,
+                bg=self.PANEL,
+                fg=self.MUTED,
+                anchor="e",
+            ).pack(side="left", padx=(8, 8))
+            tk.Label(
+                row,
+                text=status,
+                font=self.FONT_MONO,
+                bg=self.PANEL,
+                fg=self.SUCCESS if status == "PASS" else self.MUTED,
+                anchor="e",
+            ).pack(side="left")
+
+    def create_landing_screen(self):
+        self.landing_screen = tk.Canvas(
+            self.main_frame,
+            bg="#0B1215",
+            highlightthickness=0,
+            bd=0,
+        )
+        self.landing_screen.grid(row=0, column=0, rowspan=9, sticky="nsew")
+        self.landing_screen.bind("<Configure>", self.on_landing_resize)
+
+        header = tk.Frame(self.landing_screen, bg="#0B1215")
+        header.grid_columnconfigure(1, weight=1)
+        tk.Label(
+            header,
+            text="NEXUS",
+            font=("Inter Display", 16, "normal"),
+            bg="#0B1215",
+            fg=self.WHITE,
+        ).grid(row=0, column=0, sticky="w")
+        nav = tk.Frame(header, bg="#0B1215")
+        nav.grid(row=0, column=1)
+        for label in ("PLAY", "STATISTICS", "HOW TO PLAY", "ABOUT"):
+            command = self.open_career_stats if label == "STATISTICS" else self.show_mode_selection
+            tk.Button(
+                nav,
+                text=label,
+                font=self.FONT_MONO,
+                bg="#0B1215",
+                fg=self.MUTED,
+                activebackground=self.PANEL,
+                activeforeground=self.WHITE,
+                relief="flat",
+                bd=0,
+                cursor="hand2",
+                command=command,
+                padx=12,
+                pady=8,
+            ).pack(side="left")
+        tk.Button(
+            header,
+            text="START PLAYING ↗",
+            font=self.FONT_MONO,
+            bg=self.WHITE,
+            fg="#121212",
+            activebackground="#E5E5E5",
+            activeforeground="#121212",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            command=self.show_mode_selection,
+            padx=18,
+            pady=9,
+        ).grid(row=0, column=2, sticky="e")
+
+        hero = tk.Frame(self.landing_screen, bg="#0B1215")
+        hero.grid_columnconfigure(0, weight=1)
+        tk.Label(
+            hero,
+            text="Nine cells.\nInfinite possibilities.",
+            font=("Inter Display", 48, "normal"),
+            bg="#0B1215",
+            fg=self.WHITE,
+            justify="left",
+            anchor="w",
+        ).grid(row=0, column=0, sticky="w")
+        tk.Label(
+            hero,
+            text="Challenge your strategy. Outsmart your opponent.\nEnter the Quantum Arena.",
+            font=("Geist Mono", 10, "normal"),
+            bg="#0B1215",
+            fg=self.MUTED,
+            justify="left",
+            anchor="w",
+        ).grid(row=1, column=0, pady=(18, 26), sticky="w")
+        actions = tk.Frame(hero, bg="#0B1215")
+        actions.grid(row=2, column=0, sticky="w")
+        primary = tk.Button(
+            actions,
+            text="START PLAYING ↗",
+            font=self.FONT_MONO,
+            bg=self.WHITE,
+            fg="#121212",
+            activebackground="#E5E5E5",
+            activeforeground="#121212",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            command=self.show_mode_selection,
+            padx=24,
+            pady=12,
+        )
+        primary.grid(row=0, column=0, padx=(0, 10))
+        secondary = tk.Button(
+            actions,
+            text="EXPLORE NEXUS",
+            font=self.FONT_MONO,
+            bg="#0B1215",
+            fg=self.WHITE,
+            activebackground=self.PANEL,
+            activeforeground=self.WHITE,
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            command=self.show_mode_selection,
+            padx=24,
+            pady=12,
+            highlightthickness=1,
+            highlightbackground="#252525",
+            highlightcolor="#252525",
+        )
+        secondary.grid(row=0, column=1)
+        self.add_hover_effect(primary, self.WHITE, "#E5E5E5")
+        self.add_hover_effect(secondary, "#0B1215", self.PANEL)
+
+        self.landing_header_window = self.landing_screen.create_window(
+            28,
+            24,
+            window=header,
+            anchor="nw",
+        )
+        self.landing_hero_window = self.landing_screen.create_window(
+            64,
+            210,
+            window=hero,
+            anchor="nw",
+        )
+        self.draw_ascii_tree()
+        self.schedule_ascii_shimmer()
+        self.schedule_ascii_particles()
+
+    def on_landing_resize(self, event):
+        self.landing_screen.delete("background")
+        self.landing_screen.delete("tree")
+        self.landing_screen.delete("particles")
+        self.ascii_tree_items = []
+        self.ascii_particles = []
+        width = max(event.width, 700)
+        height = max(event.height, 560)
+        self.landing_screen.itemconfigure(
+            self.landing_header_window,
+            width=max(width - 56, 680),
+        )
+        self.landing_screen.itemconfigure(
+            self.landing_hero_window,
+            width=min(520, width * 0.48),
+        )
+        self.draw_landing_background(width, height)
+        self.draw_ascii_tree(width, height)
+        self.draw_ascii_particles(width, height)
+
+    def draw_landing_background(self, width, height):
+        for row in range(0, height, 5):
+            ratio = row / max(height, 1)
+            red = int(11 + ratio * 5)
+            green = int(18 + ratio * 9)
+            blue = int(21 + ratio * 11)
+            color = f"#{red:02x}{green:02x}{blue:02x}"
+            self.landing_screen.create_rectangle(
+                0,
+                row,
+                width,
+                row + 6,
+                fill=color,
+                outline=color,
+                tags=("background",),
+            )
+        for index in range(7):
+            radius = 180 + index * 70
+            alpha_fill = "#07131A" if index % 2 else "#081419"
+            self.landing_screen.create_oval(
+                width * 0.72 - radius,
+                height * 0.48 - radius,
+                width * 0.72 + radius,
+                height * 0.48 + radius,
+                fill=alpha_fill,
+                outline="",
+                tags=("background",),
+            )
+
+    def draw_ascii_tree(self, width=None, height=None):
+        width = width or max(self.landing_screen.winfo_width(), 700)
+        height = height or max(self.landing_screen.winfo_height(), 560)
+        rng = random.Random(9137)
+        self.landing_screen.delete("tree")
+        self.ascii_tree_items = []
+
+        root_x = width * 0.72
+        root_y = height * 0.88
+        trunk_width = max(width * 0.055, 42)
+        for depth in range(30):
+            ratio = depth / 29
+            y = height * 0.78 - ratio * height * 0.47
+            spread = trunk_width * (1 - ratio * 0.72)
+            density = max(2, int(8 - ratio * 3))
+            for offset in range(-density, density + 1):
+                x = root_x + offset * spread / max(density, 1)
+                sway = math.sin(depth * 0.7) * width * 0.018
+                x += sway * (1 - ratio)
+                char = rng.choice("#@SXx0+:")
+                color = self.ascii_tree_color(ratio, rng)
+                item = self.landing_screen.create_text(
+                    x,
+                    y,
+                    text=char,
+                    fill=color,
+                    font=("Consolas", max(7, int(12 - ratio * 3)), "bold"),
+                    tags=("tree",),
+                )
+                self.ascii_tree_items.append(item)
+
+        branches = (
+            (-1.0, 0.78, 0.42),
+            (-0.68, 0.68, 0.54),
+            (-0.34, 0.56, 0.60),
+            (0.34, 0.56, 0.60),
+            (0.68, 0.68, 0.54),
+            (1.0, 0.78, 0.42),
+        )
+        for branch_index, (direction, start_ratio, reach) in enumerate(branches):
+            for depth in range(14):
+                ratio = depth / 13
+                y = height * (0.68 - ratio * 0.22)
+                x = root_x + direction * width * 0.09 * ratio
+                x += math.sin(ratio * 4 + branch_index) * width * 0.035
+                if rng.random() < 0.18:
+                    continue
+                for cluster in range(2):
+                    cx = x + (cluster - 0.5) * width * 0.018
+                    char = rng.choice("@#$SXx8+:")
+                    item = self.landing_screen.create_text(
+                        cx,
+                        y + rng.uniform(-12, 12),
+                        text=char,
+                        fill=self.ascii_tree_color(
+                            0.35 + ratio * 0.45,
+                            rng,
+                        ),
+                        font=("Consolas", rng.choice((8, 9, 10, 11)), "bold"),
+                        tags=("tree",),
+                    )
+                    self.ascii_tree_items.append(item)
+
+        canopy_x = root_x
+        canopy_y = height * 0.32
+        canopy_radius_x = width * 0.22
+        canopy_radius_y = height * 0.24
+        for row in range(-18, 19):
+            for column in range(-24, 25):
+                normalized_x = column / 24
+                normalized_y = row / 18
+                ellipse = normalized_x ** 2 + normalized_y ** 2
+                if ellipse > 1.05:
+                    continue
+                organic = abs(math.sin(column * 0.82 + row * 0.37))
+                if rng.random() > 0.72 + organic * 0.18:
+                    continue
+                x = canopy_x + normalized_x * canopy_radius_x
+                y = canopy_y + normalized_y * canopy_radius_y
+                x += math.sin(normalized_y * 5 + normalized_x * 3) * 18
+                y += math.cos(normalized_x * 4) * 11
+                density = max(0.2, 1 - ellipse)
+                char = rng.choice("@#$SXx8+:" if density > 0.55 else "SXx0+:")
+                color = self.ascii_tree_color(0.12 + density * 0.35, rng)
+                item = self.landing_screen.create_text(
+                    x,
+                    y,
+                    text=char,
+                    fill=color,
+                    font=("Consolas", rng.choice((7, 8, 9, 10)), "bold"),
+                    tags=("tree",),
+                )
+                self.ascii_tree_items.append(item)
+
+        for depth in range(14):
+            y = root_y + depth * 4
+            for offset in range(-24, 25):
+                if rng.random() > 0.18:
+                    continue
+                x = root_x + offset * 4.2 + math.sin(depth * 0.8) * 10
+                item = self.landing_screen.create_text(
+                    x,
+                    y,
+                    text=rng.choice("SXx0+:"),
+                    fill=rng.choice(("#22D3EE", "#0EA5E9", "#1E3A5F")),
+                    font=("Consolas", rng.choice((7, 8, 9)), "bold"),
+                    tags=("tree",),
+                )
+                self.ascii_tree_items.append(item)
+
+    def ascii_tree_color(self, ratio, rng):
+        palette = (
+            "#FFF3E2",
+            "#FFB26B",
+            "#FF7B54",
+            "#22D3EE",
+            "#0EA5E9",
+            "#1E3A5F",
+        )
+        if ratio < 0.32:
+            return rng.choice(palette[:3])
+        if ratio < 0.58:
+            return rng.choice(palette[1:5])
+        return rng.choice(palette[3:])
+
+    def draw_ascii_particles(self, width=None, height=None):
+        width = width or max(self.landing_screen.winfo_width(), 700)
+        height = height or max(self.landing_screen.winfo_height(), 560)
+        self.landing_screen.delete("particles")
+        self.ascii_particles = []
+        rng = random.Random(431)
+        for _ in range(28):
+            x = rng.uniform(width * 0.48, width * 0.98)
+            y = rng.uniform(height * 0.12, height * 0.9)
+            item = self.landing_screen.create_text(
+                x,
+                y,
+                text=rng.choice(".:+"),
+                fill=rng.choice(("#22D3EE", "#0EA5E9", "#FF7B54")),
+                font=("Consolas", rng.choice((7, 8, 9)), "normal"),
+                tags=("particles",),
+            )
+            self.ascii_particles.append((item, x, y, rng.uniform(0.15, 0.45)))
+
+    def schedule_ascii_shimmer(self):
+        if self.ascii_shimmer_job is not None:
+            return
+        self.ascii_shimmer_job = self.root.after(220, self.animate_ascii_shimmer)
+
+    def animate_ascii_shimmer(self):
+        self.ascii_shimmer_job = None
+        if not self.landing_screen.winfo_exists():
+            return
+        if self.landing_screen.winfo_manager() != "grid":
+            return
+        for item in self.ascii_tree_items:
+            if random.random() < 0.025:
+                current = self.landing_screen.itemcget(item, "fill")
+                bright = "#FFF3E2" if current != "#FFF3E2" else "#22D3EE"
+                self.landing_screen.itemconfig(item, fill=bright)
+        self.schedule_ascii_shimmer()
+
+    def schedule_ascii_particles(self):
+        if self.ascii_particle_job is not None:
+            return
+        self.ascii_particle_job = self.root.after(90, self.animate_ascii_particles)
+
+    def animate_ascii_particles(self):
+        self.ascii_particle_job = None
+        if not self.landing_screen.winfo_exists():
+            return
+        if self.landing_screen.winfo_manager() != "grid":
+            return
+        for item, x, y, speed in self.ascii_particles:
+            y -= speed
+            if y < 40:
+                y = self.landing_screen.winfo_height() * 0.9
+            self.landing_screen.coords(item, x, y)
+        self.schedule_ascii_particles()
+
     def create_mode_selection(self):
         self.mode_selection = tk.Frame(
             self.main_frame,
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             padx=30,
             pady=20,
         )
         self.mode_selection.grid(
             row=0,
             column=0,
-            rowspan=8,
+            rowspan=9,
             sticky="nsew",
         )
+        self.mode_selection.grid_remove()
         self.mode_selection.grid_columnconfigure(0, weight=1)
         self.mode_card_widgets = {}
         self.mode_card_accents = {}
@@ -1151,21 +1633,21 @@ class TicTacTo:
             self.mode_selection,
             text="NEXUS",
             font=("Segoe UI", 12, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.CYAN,
         ).grid(row=0, column=0, pady=(18, 6))
         tk.Label(
             self.mode_selection,
             text="CHOOSE YOUR BATTLE",
             font=("Segoe UI", 24, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.TEXT,
         ).grid(row=1, column=0, pady=(0, 6))
         tk.Label(
             self.mode_selection,
             text="SELECT A GAME MODE TO ENTER THE QUANTUM ARENA",
             font=("Segoe UI", 9, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.MUTED,
         ).grid(row=2, column=0, pady=(0, 20))
 
@@ -1190,11 +1672,11 @@ class TicTacTo:
             self.mode_selection,
             text="CUSTOM PLAYER NAMES",
             font=("Segoe UI", 9, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.MUTED,
         ).grid(row=5, column=0, pady=(18, 8))
 
-        name_fields = tk.Frame(self.mode_selection, bg="#0B0C16")
+        name_fields = tk.Frame(self.mode_selection, bg=self.MIDNIGHT)
         name_fields.grid(row=6, column=0, sticky="ew")
         name_fields.grid_columnconfigure(0, weight=1)
         name_fields.grid_columnconfigure(1, weight=1)
@@ -1203,27 +1685,27 @@ class TicTacTo:
             name_fields,
             text="PLAYER X / HUMAN",
             font=("Segoe UI", 8, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.CYAN,
         ).grid(row=0, column=0, sticky="w", padx=(0, 8))
         tk.Label(
             name_fields,
             text="PLAYER O / COMPUTER",
             font=("Segoe UI", 8, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.VIOLET,
         ).grid(row=0, column=1, sticky="w", padx=(8, 0))
 
         self.player_x_entry = tk.Entry(
             name_fields,
             font=("Segoe UI", 10),
-            bg="#161729",
+            bg=self.PANEL,
             fg=self.TEXT,
             insertbackground=self.TEXT,
             relief="flat",
             bd=0,
             highlightthickness=1,
-            highlightbackground="#2C2E48",
+            highlightbackground="#252525",
             highlightcolor=self.CYAN,
         )
         self.player_x_entry.insert(0, self.player_x_name)
@@ -1239,13 +1721,13 @@ class TicTacTo:
         self.player_o_entry = tk.Entry(
             name_fields,
             font=("Segoe UI", 10),
-            bg="#161729",
+            bg=self.PANEL,
             fg=self.TEXT,
             insertbackground=self.TEXT,
             relief="flat",
             bd=0,
             highlightthickness=1,
-            highlightbackground="#2C2E48",
+            highlightbackground="#252525",
             highlightcolor=self.VIOLET,
         )
         self.player_o_entry.insert(0, self.player_o_name)
@@ -1267,8 +1749,8 @@ class TicTacTo:
         self.player_x_entry.bind(
             "<FocusOut>",
             lambda event: self.player_x_entry.config(
-                highlightbackground="#2C2E48",
-                highlightcolor="#2C2E48",
+                highlightbackground="#252525",
+                highlightcolor="#252525",
             ),
         )
         self.player_o_entry.bind(
@@ -1281,8 +1763,8 @@ class TicTacTo:
         self.player_o_entry.bind(
             "<FocusOut>",
             lambda event: self.player_o_entry.config(
-                highlightbackground="#2C2E48",
-                highlightcolor="#2C2E48",
+                highlightbackground="#252525",
+                highlightcolor="#252525",
             ),
         )
 
@@ -1290,10 +1772,10 @@ class TicTacTo:
             self.mode_selection,
             text="INITIALIZE BATTLE →",
             font=("Segoe UI", 11, "bold"),
-            bg=self.CYAN,
-            fg="#0B0C16",
-            activebackground="#67E8F9",
-            activeforeground="#0B0C16",
+            bg=self.WHITE,
+            fg="#121212",
+            activebackground="#E5E5E5",
+            activeforeground="#121212",
             relief="flat",
             bd=0,
             cursor="hand2",
@@ -1311,7 +1793,7 @@ class TicTacTo:
             self.mode_selection,
             text="",
             font=("Segoe UI", 8, "bold"),
-            bg="#0B0C16",
+            bg=self.MIDNIGHT,
             fg=self.MUTED,
         )
         self.initialization_status_label.grid(row=8, column=0)
@@ -1397,8 +1879,13 @@ class TicTacTo:
         self.game_mode = mode
         self.scores = self.scores_by_mode[mode]
         self.ai_thinking = False
+        self.match_started_at = time.monotonic()
+        self.event_sequence = 0
+        self.event_stream = []
+        self.log_event("MATCH_INITIALIZED", "PASS")
         self.update_player_identity()
         self.update_scoreboard()
+        self.landing_screen.grid_remove()
         self.mode_selection.grid_remove()
         active_name = self.get_player_name("X")
         self.status_label.config(
@@ -1431,6 +1918,7 @@ class TicTacTo:
         self.initialize_button.config(state="normal")
         self.initialization_status_label.config(text="")
         self.new_game()
+        self.landing_screen.grid_remove()
         self.mode_selection.grid()
         self.mode_selection.tkraise()
         self.select_mode_card(self.selected_mode)
@@ -1800,6 +2288,10 @@ class TicTacTo:
     def place_move(self, index, player):
         self.board[index] = player
         self.last_move_index = index
+        self.log_event(
+            f"PLAYER_{player}_SELECTED_CELL",
+            "PASS",
+        )
         self.play_tone(620 if player == "X" else 480)
         self.animate_symbol(index, player)
         self.check_game_status()
@@ -1814,6 +2306,7 @@ class TicTacTo:
         ):
             return
         self.ai_thinking = True
+        self.log_event("NEXUS_CORE_ANALYZING", "WARN")
         self.board_canvas.config(cursor="watch")
         self.status_label.config(text="NEXUS CORE IS THINKING...", fg=self.VIOLET)
         self.active_player_label.config(
@@ -1871,6 +2364,7 @@ class TicTacTo:
             self.winning_player = winner
             self.statistics.record_result(self.game_mode, winner)
             self.sync_current_scores()
+            self.log_event("WIN_CONDITION_DETECTED", "PASS")
             accent = self.CYAN if winner == "X" else self.VIOLET
             winner_name = self.get_player_name(winner)
             self.status_label.config(text="VICTORY DETECTED", fg=accent)
@@ -1880,18 +2374,21 @@ class TicTacTo:
             self.animate_winning_line(winner)
             self.schedule_post_match(winner)
             self.play_tone(880)
+            self.log_event("MATCH_COMPLETED", "PASS")
             return
 
         if self.check_draw():
             self.game_over = True
             self.statistics.record_result(self.game_mode, None)
             self.sync_current_scores()
+            self.log_event("MATCH_DRAWN", "WARN")
             self.status_label.config(text="MATCH DRAWN", fg=self.MUTED)
             self.active_player_label.config(text="MATCH RESULT: DRAW", fg=self.MUTED)
             self.update_scoreboard()
             self.animate_draw_experience()
             self.schedule_post_match(None)
             self.play_tone(420)
+            self.log_event("MATCH_COMPLETED", "PASS")
             return
 
         self.switch_player()
@@ -1980,6 +2477,10 @@ class TicTacTo:
         self.winning_player = None
         self.winning_line_items = []
         self.last_move_index = None
+        self.match_started_at = time.monotonic()
+        self.event_sequence = 0
+        self.event_stream = []
+        self.log_event("MATCH_INITIALIZED", "PASS")
         self.board_canvas.config(cursor="hand2")
         self.draw_quantum_board()
         self.hide_post_match()
@@ -2004,22 +2505,22 @@ class TicTacTo:
         summary = self.statistics.career_summary()
         panel = tk.Toplevel(self.root)
         panel.title("NEXUS CAREER STATS")
-        panel.geometry("430x420")
-        panel.minsize(430, 420)
+        panel.geometry("760x520")
+        panel.minsize(720, 480)
         panel.configure(bg=self.MIDNIGHT)
         panel.transient(self.root)
 
         tk.Label(
             panel,
             text="NEXUS CAREER",
-            font=("Segoe UI", 22, "bold"),
+            font=("Inter Display", 24, "normal"),
             bg=self.MIDNIGHT,
             fg=self.WHITE,
         ).pack(pady=(26, 4))
         tk.Label(
             panel,
             text="PERFORMANCE PROFILE",
-            font=("Segoe UI", 9, "bold"),
+            font=self.FONT_MONO,
             bg=self.MIDNIGHT,
             fg=self.CYAN,
         ).pack(pady=(0, 18))
@@ -2034,34 +2535,52 @@ class TicTacTo:
             ("HUMAN VICTORIES", summary["human_wins"]),
             ("NEXUS CORE VICTORIES", summary["core_wins"]),
         )
-        for label, value in items:
-            row = tk.Frame(panel, bg=self.PANEL)
-            row.pack(fill="x", padx=26, pady=4)
+        grid = tk.Frame(panel, bg=self.MIDNIGHT)
+        grid.pack(fill="both", expand=True, padx=26)
+        for column in range(2):
+            grid.grid_columnconfigure(column, weight=1)
+        for index, (label, value) in enumerate(items):
+            row = tk.Frame(
+                grid,
+                bg=self.PANEL,
+                highlightthickness=1,
+                highlightbackground="#252525",
+                highlightcolor="#252525",
+                padx=12,
+                pady=10,
+            )
+            row.grid(
+                row=index // 2,
+                column=index % 2,
+                padx=6,
+                pady=6,
+                sticky="nsew",
+            )
             tk.Label(
                 row,
                 text=label,
-                font=("Segoe UI", 8, "bold"),
+                font=self.FONT_MONO,
                 bg=self.PANEL,
                 fg=self.MUTED,
                 anchor="w",
-            ).pack(side="left", padx=12, pady=9)
+            ).pack(fill="x")
             tk.Label(
                 row,
                 text=str(value),
-                font=("Segoe UI", 10, "bold"),
+                font=("Geist Mono", 22, "normal"),
                 bg=self.PANEL,
-                fg=self.CYAN if label != "NEXUS CORE VICTORIES" else self.VIOLET,
+                fg=self.CYAN,
                 anchor="e",
-            ).pack(side="right", padx=12, pady=9)
+            ).pack(fill="x", pady=(8, 0))
 
         close = tk.Button(
             panel,
             text="CLOSE",
-            font=("Segoe UI", 9, "bold"),
-            bg=self.PANEL_LIGHT,
-            fg=self.TEXT,
-            activebackground=self.PANEL_BORDER,
-            activeforeground=self.TEXT,
+            font=self.FONT_MONO,
+            bg=self.WHITE,
+            fg="#121212",
+            activebackground="#E5E5E5",
+            activeforeground="#121212",
             relief="flat",
             bd=0,
             cursor="hand2",

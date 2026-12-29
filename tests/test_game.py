@@ -69,6 +69,11 @@ class TicTacToLogicTests(unittest.TestCase):
         game.current_players = "X"
         game.game_mode = "pvp"
         game.ai_thinking = False
+        game.event_sequence = 0
+        game.event_stream = []
+        game.match_started_at = None
+        game.event_stream_widget = None
+        game.log_event = lambda *args, **kwargs: None
         game.animate_symbol = lambda index, player: None
         game.play_tone = lambda frequency: None
         game.check_game_status = lambda: None
@@ -85,6 +90,11 @@ class TicTacToLogicTests(unittest.TestCase):
         game.current_players = "X"
         game.game_mode = "pvp"
         game.ai_thinking = False
+        game.event_sequence = 0
+        game.event_stream = []
+        game.match_started_at = None
+        game.event_stream_widget = None
+        game.log_event = lambda *args, **kwargs: None
         game.animate_symbol = lambda index, player: None
         game.play_tone = lambda frequency: None
         game.check_game_status = lambda: None
@@ -155,6 +165,11 @@ class TicTacToLogicTests(unittest.TestCase):
         game.scores = {"X": 0, "O": 0, "Draw": 0, "Total": 0}
         game.game_mode = "pvp"
         game.statistics = FakeStatistics(game)
+        game.event_sequence = 0
+        game.event_stream = []
+        game.match_started_at = None
+        game.event_stream_widget = None
+        game.log_event = lambda *args, **kwargs: None
         game.status_label = FakeLabel()
         game.active_player_label = FakeLabel()
         game.get_player_name = lambda player: player
