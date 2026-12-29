@@ -1,0 +1,17 @@
+[project]
+name = "tic-tac-to"
+version = "0.1.0"
+description = "A desktop Tic-Tac-To game built with Python and Tkinter."
+readme = "README.md"
+authors = [
+    { name = "Nayan Chakraborty", email = "nc3882139@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+tic-tac-to = "tic_tac_to:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
