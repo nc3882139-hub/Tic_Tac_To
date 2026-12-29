@@ -36,8 +36,8 @@ class TicTacTo:
     def __init__(self, root):
         self.root = root
         self.root.title("TIC TAC TOE: NEXUS")
-        self.root.geometry("1180x780")
-        self.root.minsize(900, 680)
+        self.root.geometry("800x700")
+        self.root.minsize(800, 700)
         self.root.configure(bg=self.MIDNIGHT)
 
         self.current_players = "X"

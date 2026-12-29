@@ -33,3 +33,19 @@ uv run tic-tac-to
 ├── uv.lock
 └── README.md
 ```
+
+## Docker / noVNC deployment
+
+The container exposes noVNC on Render's `${PORT}`. The root URL serves
+`vnc_auto.html`, with Xvfb and x11vnc providing the Tkinter display.
+
+Render Web Service settings:
+
+- Runtime: Docker
+- Port: the value exposed by `${PORT}` (normally `10000`)
+- Health Check Path: `/`
+- Environment variables: `PORT=10000`
+
+The container starts Xvfb, waits for display readiness, starts a lightweight
+window manager and x11vnc, respawns the Tkinter app after a closed window, and
+keeps websockify running in the foreground.

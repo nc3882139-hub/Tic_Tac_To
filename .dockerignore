@@ -1,0 +1,16 @@
+.git
+.git/
+.venv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+dist/
+build/
+*.egg-info/
