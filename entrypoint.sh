@@ -10,7 +10,7 @@ cleanup() {
 }
 trap cleanup TERM INT
 
-Xvfb :99 -screen 0 800x750x24 -ac &
+Xvfb :99 -screen 0 1200x850x24 -ac &
 XVFB_PID=$!
 
 for attempt in $(seq 1 50); do

@@ -36,8 +36,8 @@ class TicTacTo:
     def __init__(self, root):
         self.root = root
         self.root.title("TIC TAC TOE: NEXUS")
-        self.root.geometry("800x700")
-        self.root.minsize(800, 700)
+        self.root.geometry("1200x800")
+        self.root.minsize(1200, 800)
         self.root.configure(bg=self.MIDNIGHT)
 
         self.current_players = "X"
@@ -158,10 +158,20 @@ class TicTacTo:
         )
         self.main_frame.grid(row=0, column=0, sticky="nsew")
         self.main_frame.grid_columnconfigure(0, weight=1)
+        self.main_frame.grid_columnconfigure(1, minsize=380)
+
+        self.side_panel = tk.Frame(self.main_frame, bg=self.MIDNIGHT)
+        self.side_panel.grid(
+            row=3,
+            column=1,
+            rowspan=6,
+            sticky="new",
+            padx=(24, 0),
+        )
 
     def create_header(self):
         header = tk.Frame(self.main_frame, bg=self.MIDNIGHT)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 18))
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 18))
         header.grid_columnconfigure(1, weight=1)
 
         logo = tk.Label(
@@ -978,7 +988,7 @@ class TicTacTo:
             padx=14,
             pady=12,
         )
-        panel.grid(row=6, column=0, sticky="ew", pady=(0, 16))
+        panel.grid(in_=self.side_panel, row=0, column=0, sticky="ew", pady=(0, 16))
 
         heading = tk.Label(
             panel,
@@ -1082,7 +1092,7 @@ class TicTacTo:
     def create_actions(self):
         actions = tk.Frame(self.main_frame, bg=self.MIDNIGHT)
         self.actions_frame = actions
-        actions.grid(row=7, column=0, sticky="ew")
+        actions.grid(in_=self.side_panel, row=1, column=0, sticky="ew")
         actions.grid_columnconfigure(0, weight=1)
         actions.grid_columnconfigure(1, weight=1)
 
@@ -1185,7 +1195,7 @@ class TicTacTo:
             padx=12,
             pady=10,
         )
-        panel.grid(row=8, column=0, sticky="ew", pady=(12, 0))
+        panel.grid(in_=self.side_panel, row=2, column=0, sticky="ew", pady=(12, 0))
         tk.Label(
             panel,
             text="MATCH EVENT STREAM",
@@ -1259,7 +1269,13 @@ class TicTacTo:
             highlightthickness=0,
             bd=0,
         )
-        self.landing_screen.grid(row=0, column=0, rowspan=9, sticky="nsew")
+        self.landing_screen.grid(
+            row=0,
+            column=0,
+            columnspan=2,
+            rowspan=9,
+            sticky="nsew",
+        )
         self.landing_screen.bind("<Configure>", self.on_landing_resize)
 
         header = tk.Frame(self.landing_screen, bg="#0B1215")
@@ -1621,6 +1637,7 @@ class TicTacTo:
         self.mode_selection.grid(
             row=0,
             column=0,
+            columnspan=2,
             rowspan=9,
             sticky="nsew",
         )
@@ -2046,7 +2063,7 @@ class TicTacTo:
             padx=18,
             pady=14,
         )
-        self.match_panel.grid(row=7, column=0, sticky="ew")
+        self.match_panel.grid(in_=self.side_panel, row=1, column=0, sticky="ew")
         self.match_panel.grid_remove()
 
         self.match_title_label = tk.Label(
