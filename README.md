@@ -36,8 +36,9 @@ uv run tic-tac-to
 
 ## Docker / noVNC deployment
 
-The container exposes noVNC on Render's `${PORT}`. The root URL serves
-`vnc_auto.html`, with Xvfb and x11vnc providing the Tkinter display.
+The container exposes noVNC on Render's `${PORT}`. The root URL redirects to
+noVNC's automatically connected client page, with Xvfb and x11vnc providing
+the Tkinter display.
 
 Render Web Service settings:
 

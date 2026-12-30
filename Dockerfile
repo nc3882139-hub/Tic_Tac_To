@@ -20,8 +20,9 @@ RUN pip install --no-cache-dir uv && uv sync --frozen --no-install-project
 COPY src ./src
 RUN uv sync --frozen
 
-# Make noVNC's automatic client page the root page instead of the directory index.
-RUN ln -sf /usr/share/novnc/vnc_auto.html /usr/share/novnc/index.html
+# Redirect the root page to noVNC's automatic, scaled client.
+RUN printf '%s\n' '<meta http-equiv="refresh" content="0; url=vnc.html?autoconnect=true&resize=scale&reconnect=true">' \
+    > /usr/share/novnc/index.html
 
 # Expose Render's default port
 EXPOSE 10000

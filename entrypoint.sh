@@ -10,7 +10,7 @@ cleanup() {
 }
 trap cleanup TERM INT
 
-Xvfb :99 -screen 0 800x700x24 -ac &
+Xvfb :99 -screen 0 800x750x24 -ac &
 XVFB_PID=$!
 
 for attempt in $(seq 1 50); do
@@ -27,7 +27,7 @@ done
 fluxbox >/tmp/nexus-fluxbox.log 2>&1 &
 WM_PID=$!
 
-x11vnc -display :99 -nopw -forever -shared -rfbport 5900 &
+x11vnc -display :99 -localhost -nopw -forever -shared -rfbport 5900 &
 VNC_PID=$!
 
 while true; do
